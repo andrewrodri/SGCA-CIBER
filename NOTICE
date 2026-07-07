@@ -1,0 +1,120 @@
+﻿SGCA-Ciber
+==========
+
+Este producto incorpora ideas, patrones y/o subconjuntos de material de los
+siguientes proyectos de terceros. Se reconoce su autoría conforme a sus
+respectivas licencias.
+
+--------------------------------------------------------------------------------
+1) sovereign-rag (spacexnu/sovereign-rag)
+   Uso: base del pipeline RAG (lectores, troceado, embeddings, almacén,
+        recuperador) absorbido en sgca/rag/.
+   Licencia: BSD 3-Clause.
+
+--------------------------------------------------------------------------------
+2) Anthropic Cybersecurity Skills
+   Uso: patrones de habilidades del agente (catálogo de herramientas, motor de
+        políticas, orquestación) reflejados en sgca/agent/.
+   Licencia: Apache License 2.0.
+
+--------------------------------------------------------------------------------
+3) Zeron Agent Development Kit — ZAK (securezeron/zeron-agent-development-kit)
+   Uso: patrones (no código literal) del substrate de herramientas (decorador +
+        registro + esquema de tool-calling por introspección), motor de políticas
+        y lazo ReAct, reescritos en sgca/agent/ con autonomía invertida
+        (solo-sugerir / humano en el lazo).
+   Licencia: Apache License 2.0.
+
+--------------------------------------------------------------------------------
+4) Sigma (SigmaHQ)
+   Uso: subconjunto curado (20 reglas) de reglas de detección en rules/sigma/,
+        registradas en DETECTION_RULES por scripts/registrar_reglas.py y evaluadas por el motor Sigma en sgca/detection/. El
+        texto de la licencia se conserva en rules/sigma/LICENSE.
+   Licencia: Detection Rule License (DRL) 1.1.
+
+--------------------------------------------------------------------------------
+5) YARA-Rules (Yara-Rules/rules)
+   Uso: subconjunto curado (8 firmas) en rules/yara/, compiladas con yara-python
+        y registradas en DETECTION_RULES por scripts/registrar_reglas.py y usadas por el motor YARA en sgca/detection/. El texto
+        de la licencia se conserva en rules/yara/LICENSE.
+   Licencia: GNU GPL v2 (ver rules/yara/LICENSE y las cabeceras de cada .yar).
+
+--------------------------------------------------------------------------------
+6) Patrones de acción reversible del catálogo de Opción B
+   Uso: SOLO la *forma* de la acción de respuesta reversible (firma, par
+        acción/inversa, degradación por conector), reescrita en
+        sgca/services/acciones_b.py. No se incorpora código de estos proyectos;
+        el flujo que las dispara es propio y siempre bajo aprobación humana.
+   Fuentes del patrón:
+     - opensnitch (evilsocket/opensnitch) — block/allow de conexión saliente
+       por proceso. Licencia: GPLv3.
+     - ClamAV (Cisco-Talos/clamav) — cuarentena/restauración de archivo.
+       Licencia: GPLv2.
+     - DocBleach (docbleach/DocBleach) — Content Disarm & Reconstruct de
+       documentos. Licencia: Apache License 2.0.
+
+--------------------------------------------------------------------------------
+7) Patrones del motor de escaneo YARA
+   Uso: SOLO la *forma* del manejo de resultados de escaneo YARA, reescrita en
+        sgca/detection/motor_yara.py. No se incorpora código de estos proyectos.
+   Fuentes del patrón:
+     - Shuffle python-apps (Shuffle/python-apps) — manejo de rules.match()
+       (rule/tags/strings), timeout y fallo-por-regla → saltar. Licencia: MIT.
+     - LOKI (Neo23x0/Loki) — escaneo de archivo por firmas YARA (+ hashes, que
+       aquí se difieren a la Fase 6). Licencia: GPLv3.
+
+--------------------------------------------------------------------------------
+8) logdissect (dogoncouch/logdissect)
+   Uso: SOLO la *forma* de la normalización de líneas de log a evento
+        estructurado, reescrita en sgca/detection/vigilante.py. No se incorpora
+        su código; el modo batch se descarta a favor de lectura incremental
+        (streaming) propia. Los formatos LOG_SOURCE (Suricata/Zeek/Wazuh/Falco)
+        solo se CONSUMEN, nunca se despliegan (Exclusión #2).
+   Licencia: MIT.
+
+--------------------------------------------------------------------------------
+9) Corpus RAG defensivo — Anthropic-Cybersecurity-Skills (mukul975)
+   Uso: se INCORPORA como DATO (documentos del corpus de conocimiento) un
+        subconjunto DEFENSIVO curado de skills (archivos SKILL.md), copiados a
+        knowledge/manuals/ y declarados en knowledge/manifiesto.yaml como
+        doc_type 'playbook'. Enriquecen el análisis del agente en el triaje; NO
+        son herramientas del agente (entran al RAG como documentos citables).
+   Curación: solo blue-team (triaje, IOC, phishing, análisis de logs, respuesta
+        a incidentes, contención, erradicación, forense). Se EXCLUYÓ todo lo
+        ofensivo (C2, Cobalt Strike, privesc, explotación, simulaciones
+        red-team), alineado al modelo de amenaza del proyecto.
+   Nota: pese al nombre, es un repositorio COMUNITARIO (autor mukul975), no un
+        producto oficial de Anthropic.
+   Fuente: https://github.com/mukul975/Anthropic-Cybersecurity-Skills
+   Licencia: Apache License 2.0.
+
+--------------------------------------------------------------------------------
+10) Patrones de conectores de inteligencia
+   Uso: SOLO la *forma* del conector de intel (adaptador a una interfaz común,
+        normalización de la respuesta de cada API a un veredicto), reescrita en
+        sgca/intel/{virustotal,otx,sans,shodan}.py. No se incorpora código.
+   Fuentes del patrón:
+     - OpenOSINT (OpenOSINT-main) — módulos search_*.py standalone; base del
+       adaptador a ProveedorIntel (VirusTotal, Shodan). Licencia: MIT.
+     - CyberSentinel AI (cybersentinel-ai-main) — services/threat_intel.py;
+       complementa OTX. Licencia: MIT.
+     - Trust Scan (trust-scan-main) — patrón de diseño local-first (resolver
+       con listas locales antes de la red), reflejado en sgca/intel/local.py.
+
+--------------------------------------------------------------------------------
+11) Feeds de reputación del piso local-first
+   Uso: se CONSUMEN como DATO listas públicas de reputación, descargadas y
+        guardadas en data/intel/ (ignorado por git), leídas por
+        sgca/intel/local.py. No se despliega ninguno de estos servicios
+        (Exclusión #2); solo se usa su salida, citando la fuente en el veredicto.
+   Fuentes de datos:
+     - abuse.ch URLhaus (urls_full.txt) y Feodo Tracker (ipblocklist*.json).
+     - Spamhaus DROP/ASN-DROP (drop_v4/v6.json, asndrop.json).
+     - OpenPhish feed comunitario (feed.txt).
+     - Tor Project Bulk Exit List (torbulkexitlist.txt).
+   Cada feed conserva sus propios términos de uso; se emplean solo con fines
+   defensivos internos, sin redistribución.
+
+--------------------------------------------------------------------------------
+Las copias completas de las licencias se conservarán junto al material
+correspondiente cuando se integre en sus respectivas fases.

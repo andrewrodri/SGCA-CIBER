@@ -1,0 +1,16 @@
+# Artefactos generados y datos que no deben entrar a la imagen ni ralentizar
+# el contexto de build / el editor.
+.web/
+.venv/
+__pycache__/
+data/
+.git/
+
+# Secretos: NUNCA hornear .env en la imagen. En ejecución se inyecta
+# por `env_file` del compose, no desde la imagen.
+.env
+
+# No necesarios en la imagen de runtime (reducen tamaño y superficie): la
+# documentación (PDF/PNG pesados) y la batería de pruebas.
+docs/
+tests/

@@ -1,0 +1,286 @@
+﻿# Manifiesto del corpus de conocimiento de SGCA-Ciber.
+#
+# Cataloga los documentos que se ingestan al RAG con los metadatos que habilitan
+# el filtrado RBAC/TLP en la recuperación y la cita en las
+# respuestas. La ingesta leerá este archivo: cada entrada apunta a un documento
+# dentro de knowledge/ y declara su procedencia y alcance.
+#
+# Cómo se usa:
+# - 'ruta' es el localizador, relativo a knowledge/ (clave de cruce con el disco;
+#   lo verifica scripts/validar_corpus.py).
+# - Coloca los documentos manualmente en su carpeta y añade/edita su entrada.
+# - 'manuals/' (manuales internos) y 'lecciones/' (lecciones capitalizadas de
+#   incidentes resueltos) se rellenan en operación; hoy están vacías.
+#
+# Esquema de cada entrada (además de 'ruta'):
+#   titulo     : str
+#   doc_type   : norma | guia_oficial | guia_legal | guia_tecnica |
+#                framework_tactico | playbook | leccion
+#   fuente     : iso | ccn_cert | nist | mitre | owasp | manual_interno |
+#                leccion_incidente   (taxonomía ADR-010; marco de origen)
+#   role_scope : publico | analista | admin   (alcance mínimo para recuperarlo)
+#   tlp        : clear | green | amber
+#   idioma     : es | en | mixed
+#   confianza  : alta | media | baja
+#   fuente_url : str (opcional)
+
+documentos:
+  # --- ISO/IEC (knowledge/iso/) ---
+  - ruta: iso/iso_iec_27001_2022_sgsi_requisitos.pdf
+    titulo: "ISO/IEC 27001:2022 — SGSI: requisitos"
+    doc_type: norma
+    fuente: iso
+    role_scope: analista
+    tlp: clear
+    idioma: en
+    confianza: alta
+    fuente_url: "https://www.iso.org/standard/27001"
+
+  - ruta: iso/iso_iec_27035_1_2023_gestion_incidentes_principios.pdf
+    titulo: "ISO/IEC 27035-1:2023 — Gestión de incidentes: principios"
+    doc_type: norma
+    fuente: iso
+    role_scope: analista
+    tlp: clear
+    idioma: en
+    confianza: alta
+    fuente_url: "https://www.iso.org/standard/78973"
+
+  - ruta: iso/iso_iec_27035_2_2023_gestion_incidentes_directrices.pdf
+    titulo: "ISO/IEC 27035-2:2023 — Gestión de incidentes: directrices"
+    doc_type: norma
+    fuente: iso
+    role_scope: analista
+    tlp: clear
+    idioma: en
+    confianza: alta
+    fuente_url: "https://www.iso.org/standard/78974"
+
+  - ruta: iso/iso_iec_27035_3_2020_gestion_incidentes_csirt.pdf
+    titulo: "ISO/IEC 27035-3:2020 — Gestión de incidentes: operaciones CSIRT"
+    doc_type: norma
+    fuente: iso
+    role_scope: analista
+    tlp: clear
+    idioma: en
+    confianza: alta
+    fuente_url: "https://www.iso.org/standard/74033"
+
+  # --- Guías oficiales CCN-CERT + NIST (knowledge/guias/) ---
+  - ruta: guias/ccn_guia802_auditoria_esquema_nacional_seguridad.pdf
+    titulo: "CCN-STIC 802 — Auditoría del Esquema Nacional de Seguridad"
+    doc_type: guia_oficial
+    fuente: ccn_cert
+    role_scope: analista
+    tlp: clear
+    idioma: es
+    confianza: alta
+    fuente_url: "https://www.ccn-cert.cni.es/series-ccn-stic.html"
+
+  - ruta: guias/ccn_guia825_relacion_ens_iso27001.pdf
+    titulo: "CCN-STIC 825 — Relación del ENS con la ISO/IEC 27001"
+    doc_type: guia_oficial
+    fuente: ccn_cert
+    role_scope: analista
+    tlp: clear
+    idioma: es
+    confianza: alta
+    fuente_url: "https://www.ccn-cert.cni.es/series-ccn-stic.html"
+
+  - ruta: guias/ccn_stic817_gestion_ciberincidentes_ens.pdf
+    titulo: "CCN-STIC 817 — Gestión de ciberincidentes en el ENS"
+    doc_type: guia_oficial
+    fuente: ccn_cert
+    role_scope: analista
+    tlp: clear
+    idioma: es
+    confianza: alta
+    fuente_url: "https://www.ccn-cert.cni.es/series-ccn-stic.html"
+
+  - ruta: guias/ccn_cert_bp20_gestion_cibercrisis.pdf
+    titulo: "CCN-CERT BP/20 — Gestión de cibercrisis"
+    doc_type: guia_oficial
+    fuente: ccn_cert
+    role_scope: analista
+    tlp: green
+    idioma: es
+    confianza: alta
+    fuente_url: "https://www.ccn-cert.cni.es/informes/informes-ccn-cert-publicos.html"
+
+  - ruta: guias/ccn_cert_bp01_principios_seguridad_basicos.pdf
+    titulo: "CCN-CERT BP/01 — Principios básicos de seguridad"
+    doc_type: guia_oficial
+    fuente: ccn_cert
+    role_scope: publico
+    tlp: clear
+    idioma: es
+    confianza: alta
+    fuente_url: "https://www.ccn-cert.cni.es/informes/informes-ccn-cert-publicos.html"
+
+  - ruta: guias/nist_sp800_61r2_gestion_incidentes_ciberseguridad.pdf
+    titulo: "NIST SP 800-61r2 — Guía de gestión de incidentes de ciberseguridad"
+    doc_type: guia_oficial
+    fuente: nist
+    role_scope: analista
+    tlp: clear
+    idioma: en
+    confianza: alta
+    fuente_url: "https://csrc.nist.gov/pubs/sp/800/61/r2/final"
+
+  # --- Frameworks tácticos / guías técnicas (knowledge/frameworks/) ---
+  - ruta: frameworks/mitre_attack_tacticas_tecnicas_mitigaciones.pdf
+    titulo: "MITRE ATT&CK — Tácticas, técnicas y mitigaciones"
+    doc_type: framework_tactico
+    fuente: mitre
+    role_scope: analista
+    tlp: clear
+    idioma: en
+    confianza: alta
+    fuente_url: "https://attack.mitre.org/"
+
+  - ruta: frameworks/owasp_mitigaciones_seguridad_aplicaciones_web.pdf
+    titulo: "OWASP — Mitigaciones de seguridad en aplicaciones web"
+    doc_type: guia_tecnica
+    fuente: owasp
+    role_scope: publico
+    tlp: clear
+    idioma: en
+    confianza: alta
+    fuente_url: "https://owasp.org/"
+
+  - ruta: frameworks/owasp_guia_defensiva_controles_seguridad.pdf
+    titulo: "OWASP — Guía defensiva de controles de seguridad"
+    doc_type: guia_tecnica
+    fuente: owasp
+    role_scope: publico
+    tlp: clear
+    idioma: en
+    confianza: alta
+    fuente_url: "https://owasp.org/"
+
+  # --- Playbooks defensivos curados (knowledge/manuals/),  ---
+  # Subconjunto DEFENSIVO curado de Anthropic-Cybersecurity-Skills (Apache-2.0,
+  # repo comunitario mukul975; ver NOTICE). Solo blue-team (triaje, IOC, phishing,
+  # análisis de logs, IR, contención, erradicación, forense); se EXCLUYÓ todo lo
+  # ofensivo (C2, Cobalt Strike, privesc, explotación, simulaciones red-team).
+  # Vienen pre-etiquetados con MITRE ATT&CK / NIST CSF y enriquecen el análisis del
+  # agente en el triaje (no son herramientas del agente: entran como documentos).
+  - ruta: manuals/triaging-security-incident-with-ir-playbook.md
+    titulo: "Triaje de incidentes de seguridad con playbook de respuesta"
+    doc_type: playbook
+    fuente: manual_interno
+    role_scope: analista
+    tlp: green
+    idioma: en
+    confianza: media
+    fuente_url: "https://github.com/mukul975/Anthropic-Cybersecurity-Skills"
+
+  - ruta: manuals/performing-alert-triage-with-elastic-siem.md
+    titulo: "Triaje de alertas con SIEM (Elastic)"
+    doc_type: playbook
+    fuente: manual_interno
+    role_scope: analista
+    tlp: green
+    idioma: en
+    confianza: media
+    fuente_url: "https://github.com/mukul975/Anthropic-Cybersecurity-Skills"
+
+  - ruta: manuals/analyzing-indicators-of-compromise.md
+    titulo: "Análisis de indicadores de compromiso (IOC)"
+    doc_type: playbook
+    fuente: manual_interno
+    role_scope: analista
+    tlp: green
+    idioma: en
+    confianza: media
+    fuente_url: "https://github.com/mukul975/Anthropic-Cybersecurity-Skills"
+
+  - ruta: manuals/collecting-indicators-of-compromise.md
+    titulo: "Recolección de indicadores de compromiso (IOC)"
+    doc_type: playbook
+    fuente: manual_interno
+    role_scope: analista
+    tlp: green
+    idioma: en
+    confianza: media
+    fuente_url: "https://github.com/mukul975/Anthropic-Cybersecurity-Skills"
+
+  - ruta: manuals/analyzing-email-headers-for-phishing-investigation.md
+    titulo: "Análisis de cabeceras de correo para investigación de phishing"
+    doc_type: playbook
+    fuente: manual_interno
+    role_scope: analista
+    tlp: green
+    idioma: en
+    confianza: media
+    fuente_url: "https://github.com/mukul975/Anthropic-Cybersecurity-Skills"
+
+  - ruta: manuals/investigating-phishing-email-incident.md
+    titulo: "Investigación de un incidente de correo de phishing"
+    doc_type: playbook
+    fuente: manual_interno
+    role_scope: analista
+    tlp: green
+    idioma: en
+    confianza: media
+    fuente_url: "https://github.com/mukul975/Anthropic-Cybersecurity-Skills"
+
+  - ruta: manuals/analyzing-dns-logs-for-exfiltration.md
+    titulo: "Análisis de logs DNS para detección de exfiltración"
+    doc_type: playbook
+    fuente: manual_interno
+    role_scope: analista
+    tlp: green
+    idioma: en
+    confianza: media
+    fuente_url: "https://github.com/mukul975/Anthropic-Cybersecurity-Skills"
+
+  - ruta: manuals/analyzing-linux-audit-logs-for-intrusion.md
+    titulo: "Análisis de logs de auditoría de Linux ante intrusiones"
+    doc_type: playbook
+    fuente: manual_interno
+    role_scope: analista
+    tlp: green
+    idioma: en
+    confianza: media
+    fuente_url: "https://github.com/mukul975/Anthropic-Cybersecurity-Skills"
+
+  - ruta: manuals/building-incident-response-playbook.md
+    titulo: "Construcción de un playbook de respuesta a incidentes"
+    doc_type: playbook
+    fuente: manual_interno
+    role_scope: analista
+    tlp: green
+    idioma: en
+    confianza: media
+    fuente_url: "https://github.com/mukul975/Anthropic-Cybersecurity-Skills"
+
+  - ruta: manuals/containing-active-breach.md
+    titulo: "Contención de una brecha activa"
+    doc_type: playbook
+    fuente: manual_interno
+    role_scope: analista
+    tlp: green
+    idioma: en
+    confianza: media
+    fuente_url: "https://github.com/mukul975/Anthropic-Cybersecurity-Skills"
+
+  - ruta: manuals/eradicating-malware-from-infected-systems.md
+    titulo: "Erradicación de malware en sistemas infectados"
+    doc_type: playbook
+    fuente: manual_interno
+    role_scope: analista
+    tlp: green
+    idioma: en
+    confianza: media
+    fuente_url: "https://github.com/mukul975/Anthropic-Cybersecurity-Skills"
+
+  - ruta: manuals/performing-log-analysis-for-forensic-investigation.md
+    titulo: "Análisis de logs en investigación forense"
+    doc_type: playbook
+    fuente: manual_interno
+    role_scope: analista
+    tlp: green
+    idioma: en
+    confianza: media
+    fuente_url: "https://github.com/mukul975/Anthropic-Cybersecurity-Skills"

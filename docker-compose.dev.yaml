@@ -1,0 +1,82 @@
+# Compose de DESARROLLO de SGCA-Ciber.
+# servicio `app`. servicio `ollama`. El servicio
+# `vigilante` se incorpora en la  (este archivo evoluciona, no se
+# reescribe).
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dev
+    # Recarga en caliente: el repositorio se monta en /app, así un cambio en el
+    # editor del host se refleja sin reconstruir la imagen.
+    volumes:
+      - .:/app
+      # Volumen anónimo para el frontend compilado: evita el cuello de botella
+      # de I/O del bind-mount del host sobre .web.
+      - /app/.web
+    ports:
+      - "3000:3000"  # frontend del framework full-stack (Reflex)
+      - "8000:8000"  # backend/websocket del framework full-stack (Reflex)
+    environment:
+      # El watcher de recarga en caliente de Reflex vigila cada subcarpeta de
+      # /app; sin esto, las escrituras del vigilante en /app/data (latido/WAL)
+      # reiniciaban el backend en bucle y el websocket nunca se estabilizaba.
+      # Excluir /app/data del watcher deja intacto el layout de datos.
+      - REFLEX_HOT_RELOAD_EXCLUDE_PATHS=/app/data
+    env_file: .env
+    # Siembra IDEMPOTENTE (esquema + roles/admin/agent) antes de arrancar Reflex,
+    # igual que producción (docker/Dockerfile.app): sin esto la primera `up` deja
+    # la base sin esquema ni admin y el login es imposible.
+    command: sh -c "python -m scripts.sembrar_base && reflex run"
+
+  # Motor de modelos locales: generación (LLM) y embeddings, 100% offline.
+  # `app` se comunica con este servicio por su NOMBRE de red `ollama` (no por
+  # localhost): en Compose cada contenedor tiene su propio localhost, y el DNS
+  # interno resuelve `ollama` a este contenedor. Ver SGCA_OLLAMA_URL en .env.
+  ollama:
+    image: ollama/ollama
+    environment:
+      # Mantiene los modelos (bge-m3 + generación 7B) RESIDENTES en memoria en vez
+      # de descargarlos tras ~5 min de inactividad. El cold-load del 7B saturaba la
+      # máquina, caía el websocket de Reflex y cancelaba la generación (chat colgado
+      # en "escribiendo"). Con -1 el primer request los carga y ya no se descargan.
+      # Caben de sobra en los 12 GiB de VRAM (bge-m3 ~1 GB + 7B ~5-6 GB).
+      - OLLAMA_KEEP_ALIVE=-1
+    volumes:
+      # Volumen NOMBRADO: los modelos descargados (4-8 GB) persisten entre
+      # `docker compose down` y `up`; sin esto habría que re-descargarlos.
+      - ollama_data:/root/.ollama
+    ports:
+      # Publicado solo para inspección desde el host (curl/navegador). NO es
+      # necesario para que `app` lo use: eso ocurre por la red interna.
+      - "11434:11434"
+    # GPU habilitada: requiere NVIDIA Container Toolkit en el host (verificado
+    # con `docker run --gpus all --entrypoint nvidia-smi ollama/ollama -L`). Sin
+    # este bloque, Ollama corre en CPU (embeddings ~8 s/fragmento). Para volver a
+    # CPU, comenta el bloque `deploy` de nuevo.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia      # requiere NVIDIA Container Toolkit en el host
+              count: all          # o un entero con el nº de GPUs a reservar
+              capabilities: [gpu]
+
+  # Vigilante: demonio de detección. MISMA build que `app` pero comando distinto
+  # (script Python plano en bucle, NUNCA `reflex run`). Comparte el MISMO bind
+  # `.:/app` que `app`, garantizando idéntico /app/data, /app/rules y
+  # /app/knowledge (contrato de convivencia ADR-002: WAL exige el mismo volumen
+  # local entre procesos). En la Fase 0 es un placeholder (latido); el watcher
+  # Sigma/YARA llega en la Fase 5.
+  vigilante:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.dev
+    volumes:
+      - .:/app
+    env_file: .env
+    command: python -m sgca.detection.vigilante
+
+# Volúmenes nombrados (gestionados por Docker, persisten entre `down`/`up`).
+volumes:
+  ollama_data:  # modelos descargados por Ollama

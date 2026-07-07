@@ -1,0 +1,61 @@
+# Dependencias de SGCA-Ciber con versiones FIJADAS (==), según el contrato.
+# Regla del Maestro: la versión de Reflex NO se actualiza por cuenta propia.
+[project]
+name = "sgca-ciber"
+version = "0.0.0"
+description = "SGCA-Ciber — asistente defensivo de ciberseguridad 100% offline"
+requires-python = "==3.12.*"
+
+dependencies = [
+    "reflex==0.9.5.post2",     # framework full-stack (versión FIJADA, no actualizar)
+    "sqlmodel==0.0.38",        # ORM sobre SQLAlchemy + Pydantic
+    "chromadb==1.5.9",         # almacén vectorial embebido (tras sgca/rag/store)
+    "ollama==0.6.2",           # cliente del motor de modelos locales
+    "pypdf==6.13.3",           # lectura de PDF para el corpus RAG
+    "python-docx==1.2.0",      # lectura de DOCX para el corpus RAG
+    "spacy==3.8.9",            # PLN en español para el troceado (es_core_news_sm)
+    "pyyaml==6.0.3",           # carga de reglas Sigma y configuración
+    "yara-python==4.5.4",      # motor YARA para detección
+    "pysigma==1.3.3",          # motor de reglas Sigma
+    "bcrypt==5.0.0",           # hash de contraseñas
+    "httpx==0.28.1",           # cliente HTTP (Ollama, intel, etc.)
+    "sqlcipher3==0.6.2",       # cifrado en reposo de SQLite (ADR-008; wheel con SQLCipher)
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.1.1",          # pruebas
+    "ruff==0.15.18",          # formato + linting
+    "mypy==2.1.0",            # control de tipos
+    "pre-commit==4.6.0",      # orquestación de ganchos de calidad
+    "detect-secrets==1.5.0",  # detección de secretos
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["sgca*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+# Las dependencias del stack (reflex, chromadb, yara, etc.) no traen stubs;
+# no bloqueamos el quality gate por ello.
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+# Añade la raíz del repo a sys.path para que los tests importen el paquete sgca
+# sin instalarlo (en el contenedor el código se monta, no se hace pip install -e).
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+    "integration: pruebas que requieren servicios externos (p. ej. Ollama)",
+]

@@ -1,0 +1,22 @@
+*.db
+.states
+assets/external/
+.web
+# Frontend compilado por el framework full-stack (Reflex).
+.web/
+
+# Entornos virtuales y cachés de Python.
+.venv/
+__pycache__/
+*.py[cod]
+
+# Artefactos de empaquetado y lockfile de uv (herramienta local, no del proyecto).
+*.egg-info/
+uv.lock
+
+# Persistencia local (base SQLite en WAL, almacén vectorial, logs de prueba).
+data/
+
+# Secretos: solo .env.example se versiona.
+.env
+

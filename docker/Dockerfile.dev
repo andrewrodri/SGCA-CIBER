@@ -1,0 +1,62 @@
+﻿# Imagen de desarrollo de SGCA-Ciber (servicios `app` y, más adelante, `vigilante`).
+# Orden de capas optimizado para la caché: las dependencias (que cambian poco)
+# se instalan ANTES de copiar el código (que cambia mucho). Así editar código
+# NO invalida la capa de dependencias; solo cambiar pyproject.toml la reconstruye.
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1
+
+# Capa de sistema: herramientas de compilación para extensiones nativas; `curl`
+# y `unzip` para el runtime de frontend de Reflex (bun); y `git`, que pre-commit
+# y detect-secrets necesitan para operar sobre el repositorio dentro del contenedor.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential curl unzip git \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# 1) Capa de DEPENDENCIAS (cacheada): se copia solo el manifiesto. Se instalan
+#    las dependencias declaradas en pyproject.toml (runtime + dev) sin construir
+#    aún el paquete `sgca` —su código se copia después—, leyendo la lista con
+#    tomllib (biblioteca estándar de Python 3.12).
+COPY pyproject.toml ./
+RUN pip install --upgrade pip \
+    && python -c "import tomllib; d=tomllib.load(open('pyproject.toml','rb')); \
+deps=d['project']['dependencies'] + d['project'].get('optional-dependencies',{}).get('dev',[]); \
+open('/tmp/requisitos.txt','w').write('\n'.join(deps))" \
+    && pip install -r /tmp/requisitos.txt
+
+# Modelo de PLN en español para el troceado semántico. Se descarga
+# en la capa de dependencias (cacheada): no se vuelve a bajar al editar código.
+RUN python -m spacy download es_core_news_sm
+
+# Usuario no-root (el código se monta como volumen en desarrollo).
+RUN useradd --create-home --uid 1000 sgca
+
+# 2) Capa de CÓDIGO (al final): copiar el resto del proyecto. En desarrollo el
+#    bind-mount del repo sobre /app lo sustituye en caliente; esta copia mantiene
+#    la imagen funcional por sí sola.
+COPY --chown=sgca:sgca . .
+
+# Crear /app/.web con propiedad de `sgca` ANTES de declarar el volumen: el
+# volumen anónimo de `.web` (definido en el compose) hereda esta propiedad, de
+# modo que Reflex —ejecutándose como usuario no-root— puede escribir en él.
+RUN mkdir -p /app/.web && chown sgca:sgca /app/.web
+
+USER sgca
+
+# Runtime de frontend (bun) HORNEADO en la imagen, en la ruta EXACTA que Reflex
+# espera (``Bun.DEFAULT_PATH``) y con la versión fijada (``Bun.VERSION``). Sin esto
+# bun se descargaba en el primer ``reflex run`` dentro de la capa escribible del
+# contenedor; al RECREAR el contenedor (``compose up -d``, p. ej. para recargar el
+# .env) esa capa se pierde y la re-descarga desde GitHub —que puede fallar por red—
+# dejaba el arranque roto ("Bun or npm not found"). Horneándolo, recrear ya no
+# dispara descarga alguna. Se instala como ``sgca`` para que la propiedad sea suya.
+ENV BUN_INSTALL=/home/sgca/.local/share/reflex/bun
+RUN curl -fsSL https://bun.sh/install | bash -s "bun-v1.3.13" \
+    && "$BUN_INSTALL/bin/bun" --version
+
+# El comando de arranque real lo define docker-compose.dev.yaml (`reflex run`).
+CMD ["bash"]

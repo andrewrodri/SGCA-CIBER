@@ -1,0 +1,88 @@
+﻿# Compose de PRODUCCIÓN de SGCA-Ciber. ENDURECE el compose de
+# desarrollo (docker-compose.dev.yaml), no lo reescribe: imágenes multi-stage
+# slim, sin recarga en caliente ni bind del repositorio, healthchecks por
+# servicio, reinicio automático y montajes de SOLO LECTURA para knowledge/ y
+# rules/. Levanta todo con:  docker compose -f docker-compose.yaml up --build
+#
+# ADR-002 (CRÍTICO): `app` y `vigilante` DEBEN compartir EXACTAMENTE el mismo
+# volumen LOCAL ./data del host. El modo WAL de SQLite exige memoria compartida
+# entre procesos: JAMÁS sobre sistemas de archivos de red (NFS/SMB) ni con los
+# contenedores en anfitriones distintos. Verifícalo (como en la ) con
+# scripts/verificar_volumen_compartido.sh contra ESTAS imágenes de producción.
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.app
+    ports:
+      - "3000:3000"  # frontend (Reflex)
+      - "8000:8000"  # backend/websocket (Reflex)
+    volumes:
+      - ./data:/app/data                # rw: base SQLite (WAL), Chroma, intel
+      - ./knowledge:/app/knowledge:ro   # corpus: solo lectura en producción
+      - ./rules:/app/rules:ro           # reglas Sigma/YARA: solo lectura
+      - /app/.web                       # frontend compilado (volumen anónimo)
+    env_file: .env
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: unless-stopped
+    # Frontend arriba en el 3000. start_period holgado: la primera build del
+    # frontend de producción (bun) puede tardar.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:3000', timeout=3) else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+
+  ollama:
+    image: ollama/ollama
+    volumes:
+      # Volumen NOMBRADO: los modelos (4-8 GB) persisten entre down/up.
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"  # solo para inspección desde el host
+    restart: unless-stopped
+    # `ollama list` habla con el servidor local: healthcheck sin depender de curl.
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    # GPU habilitada: requiere NVIDIA Container Toolkit en el host. Sin este
+    # bloque, Ollama corre en CPU. Para volver a CPU, comenta el bloque `deploy`.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  vigilante:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.vigilante
+    volumes:
+      - ./data:/app/data                # MISMO ./data que `app` (ADR-002)
+      - ./knowledge:/app/knowledge:ro
+      - ./rules:/app/rules:ro
+    env_file: .env
+    # Arranca tras `app` (que crea el esquema y siembra de forma idempotente).
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+    # Sano mientras el bucle refresque data/vigilante.latido.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys; from sgca.core.config import config; from sgca.detection.vigilante import latido_fresco; sys.exit(0 if latido_fresco(config.data_dir, max_edad_seg=60) else 1)"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+# Volúmenes nombrados (gestionados por Docker, persisten entre down/up).
+volumes:
+  ollama_data:  # modelos descargados por Ollama

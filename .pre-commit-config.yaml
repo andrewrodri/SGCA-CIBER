@@ -1,0 +1,35 @@
+# Ganchos de calidad de SGCA-Ciber.
+#
+# VÍA ÚNICA ELEGIDA: se ejecutan DENTRO del contenedor `app`, no en un .venv de
+# host. Razón: así usan las versiones EXACTAS fijadas en pyproject.toml y no se
+# divergen del entorno de ejecución (evita la trampa de "dos configuraciones").
+#
+#   docker compose -f docker-compose.dev.yaml exec app pre-commit run --all-files
+#
+# Todos los hooks son `local` con `language: system`: invocan las herramientas
+# ya instaladas en la imagen (sin clonar repos ni crear entornos => 100% offline).
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: ruff format
+        language: system
+        types: [python]
+      - id: ruff-check
+        name: ruff check
+        entry: ruff check --fix
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy
+        entry: mypy
+        language: system
+        types: [python]
+        pass_filenames: false
+        args: ["sgca"]
+      - id: detect-secrets
+        name: detect-secrets
+        entry: detect-secrets-hook
+        language: system
+        args: ["--baseline", ".secrets.baseline"]

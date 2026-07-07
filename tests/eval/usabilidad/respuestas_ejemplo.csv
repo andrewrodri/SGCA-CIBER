@@ -1,0 +1,9 @@
+participante,rol,t1_ok,t1_seg,t1_err,t2_ok,t2_seg,t2_err,t3_ok,t3_seg,t3_err,sus1,sus2,sus3,sus4,sus5,sus6,sus7,sus8,sus9,sus10
+P01,usuario_final,si,45,0,si,60,1,si,90,1,4,2,4,2,5,1,4,2,4,2
+P02,usuario_final,si,50,0,si,70,0,no,120,2,4,2,3,2,4,2,4,3,3,2
+P03,usuario_final,si,40,1,si,55,0,si,80,0,5,1,5,1,5,1,4,1,5,2
+P04,analista,si,120,1,si,90,0,si,60,0,4,2,4,1,4,2,4,2,4,1
+P05,analista,si,150,2,si,110,1,no,95,3,3,3,3,2,4,2,3,3,3,2
+P06,analista,si,100,0,si,85,0,si,70,1,5,1,4,1,5,1,4,2,5,1
+P07,administrador,si,80,1,si,140,2,,,,4,2,4,2,4,2,3,2,4,2
+P08,administrador,si,70,0,si,120,1,,,,4,1,4,2,5,1,4,2,4,1
